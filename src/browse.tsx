@@ -65,19 +65,19 @@ function MoveForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
   );
   return (
     <Form
-      navigationTitle={`Siirrä "${entry.name}"`}
+      navigationTitle={`Move "${entry.name}"`}
       actions={
         <ActionPanel>
           <Action.SubmitForm
-            title="Siirrä"
+            title="Move"
             onSubmit={async (v: { target: string }) => {
               const dest = path.join(v.target, entry.name);
               if (fs.existsSync(dest)) {
-                await showToast({ style: Toast.Style.Failure, title: "Kohteessa on jo saman niminen" });
+                await showToast({ style: Toast.Style.Failure, title: "An item with this name already exists there" });
                 return;
               }
               fs.renameSync(entry.full, dest);
-              await showToast({ title: "Siirretty", message: "/" + path.relative(ROOT, v.target) });
+              await showToast({ title: "Moved", message: "/" + path.relative(ROOT, v.target) });
               onDone();
               pop();
             }}
@@ -85,7 +85,7 @@ function MoveForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
         </ActionPanel>
       }
     >
-      <Form.Dropdown id="target" title="Kohdekansio">
+      <Form.Dropdown id="target" title="Destination Folder">
         {folders.map((f) => (
           <Form.Dropdown.Item key={f} value={f} title={"/" + path.relative(ROOT, f)} icon={Icon.Folder} />
         ))}
@@ -176,13 +176,13 @@ function preview(e: Entry) {
   try {
     if (e.isDir) {
       const children = readDir(e.full);
-      if (!children.length) return "*Tyhjä kansio*";
+      if (!children.length) return "*Empty folder*";
       return children.map((c) => `${c.isDir ? "📁" : "📄"} ${escapeMarkdown(c.name)}`).join("  \n");
     }
     const raw = fs.readFileSync(e.full, "utf8");
     return /\.html?$/i.test(e.full) ? htmlToMarkdown(raw) : textToMarkdown(raw);
   } catch {
-    return "*Esikatselua ei voi näyttää*";
+    return "*Preview not available*";
   }
 }
 
@@ -194,15 +194,15 @@ function NewForm({ dir, kind, onDone }: { dir: string; kind: "folder" | "snippet
   const { pop } = useNavigation();
   return (
     <Form
-      navigationTitle={kind === "folder" ? "Uusi kansio" : "Uusi snippet"}
+      navigationTitle={kind === "folder" ? "New Folder" : "New Snippet"}
       actions={
         <ActionPanel>
           <Action.SubmitForm
-            title="Luo"
+            title="Create"
             onSubmit={async (v: { name: string; content?: string; rich?: boolean }) => {
               const name = safeName(v.name || "");
               if (!name) {
-                await showToast({ style: Toast.Style.Failure, title: "Nimi puuttuu" });
+                await showToast({ style: Toast.Style.Failure, title: "Name is missing" });
                 return;
               }
               let content = v.content ?? "";
@@ -210,7 +210,7 @@ function NewForm({ dir, kind, onDone }: { dir: string; kind: "folder" | "snippet
               if (v.rich) {
                 const { html } = await Clipboard.read();
                 if (!html) {
-                  await showToast({ style: Toast.Style.Failure, title: "Leikepöydällä ei ole muotoiltua sisältöä" });
+                  await showToast({ style: Toast.Style.Failure, title: "No formatted content on the clipboard" });
                   return;
                 }
                 content = html;
@@ -218,7 +218,7 @@ function NewForm({ dir, kind, onDone }: { dir: string; kind: "folder" | "snippet
               }
               const target = path.join(dir, kind === "snippet" && !/\.(txt|html?)$/i.test(name) ? name + ext : name);
               if (fs.existsSync(target)) {
-                await showToast({ style: Toast.Style.Failure, title: "On jo olemassa" });
+                await showToast({ style: Toast.Style.Failure, title: "Already exists" });
                 return;
               }
               if (kind === "folder") fs.mkdirSync(target);
@@ -230,10 +230,10 @@ function NewForm({ dir, kind, onDone }: { dir: string; kind: "folder" | "snippet
         </ActionPanel>
       }
     >
-      <Form.TextField id="name" title="Nimi" />
-      {kind === "snippet" && <Form.TextArea id="content" title="Sisältö" enableMarkdown={false} />}
+      <Form.TextField id="name" title="Name" />
+      {kind === "snippet" && <Form.TextArea id="content" title="Content" enableMarkdown={false} />}
       {kind === "snippet" && (
-        <Form.Checkbox id="rich" label="Käytä leikepöydän muotoiltua sisältöä" info="Tallentaa .html-snippetin. Sisältö-kenttä ohitetaan." />
+        <Form.Checkbox id="rich" label="Use formatted clipboard content" info="Saves an .html snippet. The Content field is ignored." />
       )}
     </Form>
   );
@@ -271,9 +271,9 @@ export default function Command() {
   async function remove(e: Entry) {
     if (
       await confirmAlert({
-        title: `Poistetaanko "${e.name}"?`,
-        message: e.isDir ? "Koko kansio sisältöineen siirretään roskakoriin." : undefined,
-        primaryAction: { title: "Poista", style: Alert.ActionStyle.Destructive },
+        title: `Delete "${e.name}"?`,
+        message: e.isDir ? "The folder and all its contents will be moved to the Trash." : undefined,
+        primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive },
       })
     ) {
       await trash(e.full);
@@ -282,15 +282,15 @@ export default function Command() {
   }
 
   const creators = dir && (
-    <ActionPanel.Section title="Luo">
+    <ActionPanel.Section title="Create">
       <Action.Push
-        title="Uusi snippet"
+        title="New Snippet"
         icon={Icon.Plus}
         shortcut={{ modifiers: ["cmd"], key: "n" }}
         target={<NewForm dir={dir} kind="snippet" onDone={reload} />}
       />
       <Action.Push
-        title="Uusi kansio"
+        title="New Folder"
         icon={Icon.NewFolder}
         shortcut={{ modifiers: ["cmd", "shift"], key: "n" }}
         target={<NewForm dir={dir} kind="folder" onDone={reload} />}
@@ -300,7 +300,7 @@ export default function Command() {
 
   const scopeToggle = (
     <Action
-      title={global ? "Hae vain tästä kansiosta" : "Hae kaikista kansioista"}
+      title={global ? "Search This Folder Only" : "Search All Folders"}
       icon={Icon.MagnifyingGlass}
       shortcut={{ modifiers: ["cmd"], key: "f" }}
       onAction={() => setGlobal((g) => !g)}
@@ -309,7 +309,7 @@ export default function Command() {
 
   const up = dir && dir !== ROOT && (
     <Action
-      title="Ylös kansio"
+      title="Go Up a Folder"
       icon={Icon.ArrowUp}
       shortcut={{ modifiers: ["cmd"], key: "arrowLeft" }}
       onAction={() => setDir(path.dirname(dir))}
@@ -317,16 +317,16 @@ export default function Command() {
   );
 
   return (
-    <List isShowingDetail={entries.length > 0} isLoading={dir === null} navigationTitle={global ? "Kaikki" : crumbs} searchBarPlaceholder={global ? "Hae kaikista kansioista" : `Hae kansiosta ${crumbs}`}>
+    <List isShowingDetail={entries.length > 0} isLoading={dir === null} navigationTitle={global ? "All" : crumbs} searchBarPlaceholder={global ? "Search all folders" : `Search in ${crumbs}`}>
       {!global && dir && dir !== ROOT && (
         <List.Item
           title=".."
-          subtitle="Ylös"
+          subtitle="Up"
           icon={Icon.ArrowUp}
           detail={<List.Item.Detail markdown={preview({ name: "..", full: path.dirname(dir), isDir: true })} />}
           actions={
             <ActionPanel>
-              <Action title="Ylös kansio" onAction={() => setDir(path.dirname(dir))} />
+              <Action title="Go Up a Folder" onAction={() => setDir(path.dirname(dir))} />
               {scopeToggle}
               {creators}
             </ActionPanel>
@@ -343,11 +343,11 @@ export default function Command() {
           actions={
             <ActionPanel>
               {e.isDir ? (
-                <Action title="Avaa kansio" icon={Icon.Folder} onAction={() => setDir(e.full)} />
+                <Action title="Open Folder" icon={Icon.Folder} onAction={() => setDir(e.full)} />
               ) : (
                 <>
                   <Action
-                    title="Liitä"
+                    title="Paste"
                     icon={Icon.Clipboard}
                     onAction={async () => {
                       // Sisältö jää myös leikepöydälle. Kopio ensin, jotta liittäminen ei palauta vanhaa sisältöä.
@@ -358,16 +358,16 @@ export default function Command() {
                     }}
                   />
                   <Action
-                    title="Kopioi leikepöydälle"
+                    title="Copy to Clipboard"
                     icon={Icon.CopyClipboard}
                     shortcut={{ modifiers: ["cmd"], key: "c" }}
                     onAction={async () => {
                       await Clipboard.copy(await readSnippet(e.full));
-                      await showToast({ title: "Kopioitu" });
+                      await showToast({ title: "Copied" });
                       await popToRoot();
                     }}
                   />
-                  <Action.Open title="Muokkaa tiedostoa" target={e.full} shortcut={{ modifiers: ["cmd"], key: "e" }} />
+                  <Action.Open title="Edit File" target={e.full} shortcut={{ modifiers: ["cmd"], key: "e" }} />
                 </>
               )}
               {up}
@@ -375,14 +375,14 @@ export default function Command() {
               {creators}
               <ActionPanel.Section>
                 <Action.Push
-                  title="Siirrä kansioon…"
+                  title="Move to Folder…"
                   icon={Icon.ArrowRight}
                   shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
                   target={<MoveForm entry={e} onDone={reload} />}
                 />
                 <Action.ShowInFinder path={e.full} />
                 <Action
-                  title="Poista"
+                  title="Delete"
                   icon={Icon.Trash}
                   style={Action.Style.Destructive}
                   shortcut={{ modifiers: ["ctrl"], key: "x" }}
@@ -394,8 +394,8 @@ export default function Command() {
         />
       ))}
       <List.EmptyView
-        title="Tyhjä kansio"
-        description="Luo snippet tai kansio: ⌘N / ⌘⇧N"
+        title="Empty Folder"
+        description="Create a snippet or folder: ⌘N / ⌘⇧N"
         actions={
           <ActionPanel>
             {scopeToggle}

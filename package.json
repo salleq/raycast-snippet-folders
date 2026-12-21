@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "snippet-folders",
   "title": "Snippet Folders",
-  "description": "Hierarkkiset snippetit kansioissa. Muistaa viimeksi avatun kansion.",
+  "description": "Hierarchical snippets in folders. Remembers the last opened folder.",
   "icon": "icon.png",
   "author": "kalle",
   "platforms": [
@@ -16,7 +16,7 @@
     {
       "name": "browse",
       "title": "Browse Snippets",
-      "description": "Selaa snippettejä kansiorakenteessa",
+      "description": "Browse snippets in a folder structure",
       "mode": "view"
     }
   ],
@@ -25,8 +25,8 @@
       "name": "rootDir",
       "type": "textfield",
       "required": false,
-      "title": "Snippet-hakemisto",
-      "description": "Polku, esim. ~/Snippets. Hakemisto luodaan automaattisesti, jos sitä ei ole.",
+      "title": "Snippet Directory",
+      "description": "Path, e.g. ~/Snippets. The directory is created automatically if it doesn't exist.",
       "default": "~/Snippets"
     }
   ],

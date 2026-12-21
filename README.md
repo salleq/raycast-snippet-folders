@@ -2,8 +2,6 @@
 
 A Raycast extension (macOS) for hierarchical snippets. Snippets are plain files in folders, and the last opened folder is remembered.
 
-The extension's UI is in Finnish.
-
 ## Installation
 
 Requires Raycast and Node.js.
