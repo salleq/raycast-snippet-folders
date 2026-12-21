@@ -42,12 +42,14 @@ npm run dev
 | Placeholder | Replaced with |
 | --- | --- |
 | `{clipboard}` | Clipboard text |
-| `{date}` | Date, e.g. 24.12.2026 |
-| `{isodate}` | Date, e.g. 2026-12-24 |
-| `{time}` | Time, e.g. 14:05 |
-| `{datetime}` | Date and time |
-| `{day}` | Weekday name in Finnish |
+| `{date}` | Short date in your macOS format |
+| `{isodate}` | ISO date, e.g. 2026-12-24 |
+| `{time}` | Short time in your macOS format |
+| `{datetime}` | Short date and time in your macOS format |
+| `{day}` | Weekday name |
 | `{uuid}` | Random UUID |
+
+`{date}`, `{time}`, `{datetime}` and `{day}` follow macOS Language & Region settings.
 
 ## License
 

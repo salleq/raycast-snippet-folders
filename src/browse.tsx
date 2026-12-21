@@ -17,6 +17,7 @@ import {
   useNavigation,
 } from "@raycast/api";
 import { useCallback, useEffect, useState } from "react";
+import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -94,17 +95,32 @@ function MoveForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
   );
 }
 
+// Formats with the user's macOS Language & Region settings (Node's Intl doesn't follow them)
+function macDateTime(now: Date): { date: string; time: string; datetime: string; day: string } {
+  const script = `
+    ObjC.import("Foundation");
+    const d = $.NSDate.dateWithTimeIntervalSince1970(${now.getTime() / 1000});
+    const f = (date, time) => ObjC.unwrap($.NSDateFormatter.localizedStringFromDateDateStyleTimeStyle(d, date, time));
+    const weekday = $.NSDateFormatter.alloc.init;
+    weekday.dateFormat = "EEEE";
+    JSON.stringify({ date: f(1, 0), time: f(0, 1), datetime: f(1, 1), day: ObjC.unwrap(weekday.stringFromDate(d)) });
+  `;
+  return JSON.parse(execFileSync("/usr/bin/osascript", ["-l", "JavaScript", "-e", script], { encoding: "utf8" }));
+}
+
 async function expandPlaceholders(text: string, escape: (s: string) => string = (s) => s): Promise<string> {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const clip = text.includes("{clipboard}") ? ((await Clipboard.readText()) ?? "") : "";
+  let formatted: ReturnType<typeof macDateTime> | undefined;
+  const mac = () => (formatted ??= macDateTime(now));
   const map: Record<string, () => string> = {
     clipboard: () => escape(clip),
-    date: () => `${now.getDate()}.${now.getMonth() + 1}.${now.getFullYear()}`,
+    date: () => mac().date,
     isodate: () => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    time: () => `${pad(now.getHours())}:${pad(now.getMinutes())}`,
-    datetime: () => `${now.getDate()}.${now.getMonth() + 1}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
-    day: () => now.toLocaleDateString("fi-FI", { weekday: "long" }),
+    time: () => mac().time,
+    datetime: () => mac().datetime,
+    day: () => mac().day,
     uuid: () => crypto.randomUUID(),
   };
   return text.replace(/\{(clipboard|date|isodate|time|datetime|day|uuid)\}/g, (_, k) => map[k]());
