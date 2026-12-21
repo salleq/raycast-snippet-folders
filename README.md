@@ -1,10 +1,12 @@
 # Snippet Folders
 
-Raycast-laajennus (macOS) hierarkkisille snippeteille. Snippetit ovat tavallisia tiedostoja kansioissa, ja viimeksi avattu kansio muistetaan.
+A Raycast extension (macOS) for hierarchical snippets. Snippets are plain files in folders, and the last opened folder is remembered.
 
-## Asennus
+The extension's UI is in Finnish.
 
-Vaatii Raycastin ja Node.js:n.
+## Installation
+
+Requires Raycast and Node.js.
 
 ```sh
 git clone https://github.com/salleq/raycast-snippet-folders.git
@@ -13,42 +15,42 @@ npm install
 npm run dev
 ```
 
-`npm run dev` lisää laajennuksen Raycastiin kehitystilassa. Avaa komento **Browse Snippets**.
+`npm run dev` adds the extension to Raycast in development mode. Open the **Browse Snippets** command.
 
-## Snippettien sijainti
+## Where snippets live
 
-Oletuksena `~/Snippets` (luodaan tarvittaessa). Polun voi vaihtaa laajennuksen asetuksista.
+`~/Snippets` by default (created if missing). You can change the path in the extension's preferences.
 
-- Uudet snippetit tallentuvat `.txt`-tiedostoina.
-- `.html`-snippetit liitetään muotoiltuina. Esikatselu on likimääräinen.
-- Pisteellä alkavia tiedostoja ei näytetä.
+- New snippets are saved as `.txt` files.
+- `.html` snippets are pasted with formatting. The preview is approximate.
+- Files starting with a dot are hidden.
 
-## Pikanäppäimet
+## Keyboard shortcuts
 
-| Näppäin | Toiminto |
+| Key | Action |
 | --- | --- |
-| `↵` | Avaa kansio / liitä snippet |
-| `⌘C` | Kopioi leikepöydälle |
-| `⌘E` | Muokkaa tiedostoa |
-| `⌘N` | Uusi snippet |
-| `⌘⇧N` | Uusi kansio |
-| `⌘F` | Hae kaikista kansioista / vain nykyisestä |
-| `⌘←` | Ylös kansio |
-| `⌘⇧M` | Siirrä kansioon |
-| `⌃X` | Poista (roskakoriin) |
+| `↵` | Open folder / paste snippet |
+| `⌘C` | Copy to clipboard |
+| `⌘E` | Edit file |
+| `⌘N` | New snippet |
+| `⌘⇧N` | New folder |
+| `⌘F` | Search all folders / current folder only |
+| `⌘←` | Up one folder |
+| `⌘⇧M` | Move to folder |
+| `⌃X` | Delete (moves to Trash) |
 
-## Paikanvaraajat
+## Placeholders
 
-| Paikanvaraaja | Korvautuu |
+| Placeholder | Replaced with |
 | --- | --- |
-| `{clipboard}` | Leikepöydän teksti |
-| `{date}` | Päivämäärä, esim. 24.12.2026 |
-| `{isodate}` | Päivämäärä, esim. 2026-12-24 |
-| `{time}` | Kellonaika, esim. 14:05 |
-| `{datetime}` | Päivämäärä ja kellonaika |
-| `{day}` | Viikonpäivä suomeksi |
-| `{uuid}` | Satunnainen UUID |
+| `{clipboard}` | Clipboard text |
+| `{date}` | Date, e.g. 24.12.2026 |
+| `{isodate}` | Date, e.g. 2026-12-24 |
+| `{time}` | Time, e.g. 14:05 |
+| `{datetime}` | Date and time |
+| `{day}` | Weekday name in Finnish |
+| `{uuid}` | Random UUID |
 
-## Lisenssi
+## License
 
 [MIT](LICENSE)
