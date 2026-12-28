@@ -5,6 +5,7 @@ import {
   Clipboard,
   Form,
   Icon,
+  Keyboard,
   List,
   LocalStorage,
   Toast,
@@ -23,6 +24,22 @@ import os from "os";
 import path from "path";
 
 const LAST_DIR_KEY = "lastDir";
+const IS_WINDOWS = process.platform === "win32";
+
+type Keys = { modifiers: Keyboard.KeyModifier[]; key: Keyboard.KeyEquivalent };
+const keys = (macOS: Keys, Windows: Keys): Keyboard.Shortcut => ({ macOS, Windows });
+
+const SHORTCUTS = {
+  copy: keys({ modifiers: ["cmd"], key: "c" }, { modifiers: ["ctrl"], key: "c" }),
+  edit: Keyboard.Shortcut.Common.Edit,
+  newSnippet: Keyboard.Shortcut.Common.New,
+  newFolder: keys({ modifiers: ["cmd", "shift"], key: "n" }, { modifiers: ["ctrl", "shift"], key: "n" }),
+  scope: keys({ modifiers: ["cmd"], key: "f" }, { modifiers: ["ctrl"], key: "f" }),
+  // Ctrl+Left moves the text cursor by word on Windows
+  up: keys({ modifiers: ["cmd"], key: "arrowLeft" }, { modifiers: ["alt"], key: "arrowLeft" }),
+  move: keys({ modifiers: ["cmd", "shift"], key: "m" }, { modifiers: ["ctrl", "shift"], key: "m" }),
+  remove: Keyboard.Shortcut.Common.Remove,
+};
 
 function expand(p: string) {
   return p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p;
@@ -30,6 +47,11 @@ function expand(p: string) {
 
 const prefs = getPreferenceValues<{ rootDir?: string; primaryAction?: "paste" | "copy" }>();
 const ROOT = path.resolve(expand(prefs.rootDir?.trim() || "~/Snippets"));
+
+// Path relative to the snippet folder, for display. Always uses forward slashes.
+function displayPath(p: string) {
+  return path.relative(ROOT, p).split(path.sep).join("/");
+}
 
 type Entry = { name: string; full: string; isDir: boolean };
 
@@ -79,7 +101,7 @@ function MoveForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
                 return;
               }
               fs.renameSync(entry.full, dest);
-              await showToast({ title: "Moved", message: "/" + path.relative(ROOT, v.target) });
+              await showToast({ title: "Moved", message: "/" + displayPath(v.target) });
               onDone();
               pop();
             }}
@@ -89,15 +111,17 @@ function MoveForm({ entry, onDone }: { entry: Entry; onDone: () => void }) {
     >
       <Form.Dropdown id="target" title="Destination Folder">
         {folders.map((f) => (
-          <Form.Dropdown.Item key={f} value={f} title={"/" + path.relative(ROOT, f)} icon={Icon.Folder} />
+          <Form.Dropdown.Item key={f} value={f} title={"/" + displayPath(f)} icon={Icon.Folder} />
         ))}
       </Form.Dropdown>
     </Form>
   );
 }
 
+type DateTimeParts = { date: string; time: string; datetime: string; day: string };
+
 // Formats with the user's macOS Language & Region settings (Node's Intl doesn't follow them)
-function macDateTime(now: Date): { date: string; time: string; datetime: string; day: string } {
+function macDateTime(now: Date): DateTimeParts {
   const script = `
     ObjC.import("Foundation");
     const d = $.NSDate.dateWithTimeIntervalSince1970(${now.getTime() / 1000});
@@ -109,19 +133,38 @@ function macDateTime(now: Date): { date: string; time: string; datetime: string;
   return JSON.parse(execFileSync("/usr/bin/osascript", ["-l", "JavaScript", "-e", script], { encoding: "utf8" }));
 }
 
+// Formats with the user's Windows regional format settings
+function windowsDateTime(now: Date): DateTimeParts {
+  // Single quotes only, so that the script survives Windows command line quoting
+  const script = [
+    "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false",
+    `$d = [DateTimeOffset]::FromUnixTimeMilliseconds(${now.getTime()}).LocalDateTime`,
+    "@{ date = $d.ToString('d'); time = $d.ToString('t'); datetime = $d.ToString('g'); day = $d.ToString('dddd') } | ConvertTo-Json -Compress",
+  ].join("; ");
+  const powershell = path.join(
+    process.env.SystemRoot ?? "C:\\Windows",
+    "System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  );
+  const out = execFileSync(powershell, ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  return JSON.parse(out.replace(/^\uFEFF/, ""));
+}
+
 async function expandPlaceholders(text: string, escape: (s: string) => string = (s) => s): Promise<string> {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const clip = text.includes("{clipboard}") ? ((await Clipboard.readText()) ?? "") : "";
-  let formatted: ReturnType<typeof macDateTime> | undefined;
-  const mac = () => (formatted ??= macDateTime(now));
+  let formatted: DateTimeParts | undefined;
+  const local = () => (formatted ??= IS_WINDOWS ? windowsDateTime(now) : macDateTime(now));
   const map: Record<string, () => string> = {
     clipboard: () => escape(clip),
-    date: () => mac().date,
+    date: () => local().date,
     isodate: () => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-    time: () => mac().time,
-    datetime: () => mac().datetime,
-    day: () => mac().day,
+    time: () => local().time,
+    datetime: () => local().datetime,
+    day: () => local().day,
     uuid: () => crypto.randomUUID(),
   };
   return text.replace(/\{(clipboard|date|isodate|time|datetime|day|uuid)\}/g, (_, k) => map[k]());
@@ -204,7 +247,10 @@ function preview(e: Entry) {
 }
 
 function safeName(name: string) {
-  return name.trim().replace(/[\/\0]/g, "-");
+  const safe = name.trim().replace(/[\/\0]/g, "-");
+  if (!IS_WINDOWS) return safe;
+  // Windows also forbids these. A colon would silently write to a hidden alternate data stream.
+  return safe.replace(/[<>:"\\|?*\x01-\x1f]/g, "-").replace(/[. ]+$/, "");
 }
 
 function NewForm({ dir, kind, onDone }: { dir: string; kind: "folder" | "snippet"; onDone: () => void }) {
@@ -282,14 +328,14 @@ export default function Command() {
     reload();
   }, [dir, reload]);
 
-  const rel = dir ? path.relative(ROOT, dir) : "";
+  const rel = dir ? displayPath(dir) : "";
   const crumbs = rel ? "/" + rel : "/";
 
   async function remove(e: Entry) {
     if (
       await confirmAlert({
         title: `Delete "${e.name}"?`,
-        message: e.isDir ? "The folder and all its contents will be moved to the Trash." : undefined,
+        message: e.isDir ? `The folder and all its contents will be moved to the ${IS_WINDOWS ? "Recycle Bin" : "Trash"}.` : undefined,
         primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive },
       })
     ) {
@@ -319,7 +365,7 @@ export default function Command() {
         key="copy"
         title="Copy to Clipboard"
         icon={Icon.CopyClipboard}
-        shortcut={{ modifiers: ["cmd"], key: "c" }}
+        shortcut={SHORTCUTS.copy}
         onAction={async () => {
           await Clipboard.copy(await readSnippet(e.full));
           await showToast({ title: "Copied" });
@@ -335,13 +381,13 @@ export default function Command() {
       <Action.Push
         title="New Snippet"
         icon={Icon.Plus}
-        shortcut={{ modifiers: ["cmd"], key: "n" }}
+        shortcut={SHORTCUTS.newSnippet}
         target={<NewForm dir={dir} kind="snippet" onDone={reload} />}
       />
       <Action.Push
         title="New Folder"
         icon={Icon.NewFolder}
-        shortcut={{ modifiers: ["cmd", "shift"], key: "n" }}
+        shortcut={SHORTCUTS.newFolder}
         target={<NewForm dir={dir} kind="folder" onDone={reload} />}
       />
     </ActionPanel.Section>
@@ -351,7 +397,7 @@ export default function Command() {
     <Action
       title={global ? "Search This Folder Only" : "Search All Folders"}
       icon={Icon.MagnifyingGlass}
-      shortcut={{ modifiers: ["cmd"], key: "f" }}
+      shortcut={SHORTCUTS.scope}
       onAction={() => setGlobal((g) => !g)}
     />
   );
@@ -360,7 +406,7 @@ export default function Command() {
     <Action
       title="Go Up a Folder"
       icon={Icon.ArrowUp}
-      shortcut={{ modifiers: ["cmd"], key: "arrowLeft" }}
+      shortcut={SHORTCUTS.up}
       onAction={() => setDir(path.dirname(dir))}
     />
   );
@@ -386,7 +432,7 @@ export default function Command() {
         <List.Item
           key={e.full}
           title={e.name}
-          subtitle={global ? path.relative(ROOT, path.dirname(e.full)) : undefined}
+          subtitle={global ? displayPath(path.dirname(e.full)) : undefined}
           icon={e.isDir ? Icon.Folder : Icon.Text}
           detail={<List.Item.Detail markdown={preview(e)} />}
           actions={
@@ -396,7 +442,7 @@ export default function Command() {
               ) : (
                 <>
                   {snippetActions(e)}
-                  <Action.Open title="Edit File" target={e.full} shortcut={{ modifiers: ["cmd"], key: "e" }} />
+                  <Action.Open title="Edit File" target={e.full} shortcut={SHORTCUTS.edit} />
                 </>
               )}
               {up}
@@ -406,7 +452,7 @@ export default function Command() {
                 <Action.Push
                   title="Move to Folder…"
                   icon={Icon.ArrowRight}
-                  shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+                  shortcut={SHORTCUTS.move}
                   target={<MoveForm entry={e} onDone={reload} />}
                 />
                 <Action.ShowInFinder path={e.full} />
@@ -414,7 +460,7 @@ export default function Command() {
                   title="Delete"
                   icon={Icon.Trash}
                   style={Action.Style.Destructive}
-                  shortcut={{ modifiers: ["ctrl"], key: "x" }}
+                  shortcut={SHORTCUTS.remove}
                   onAction={() => remove(e)}
                 />
               </ActionPanel.Section>
@@ -424,7 +470,7 @@ export default function Command() {
       ))}
       <List.EmptyView
         title="Empty Folder"
-        description="Create a snippet or folder: ⌘N / ⌘⇧N"
+        description={`Create a snippet or folder: ${IS_WINDOWS ? "Ctrl+N / Ctrl+Shift+N" : "⌘N / ⌘⇧N"}`}
         actions={
           <ActionPanel>
             {scopeToggle}

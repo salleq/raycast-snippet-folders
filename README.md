@@ -1,6 +1,6 @@
 # Snippet Folders
 
-A Raycast extension (macOS) for hierarchical snippets. Snippets are plain files in folders, and the last opened folder is remembered.
+A Raycast extension (macOS and Windows) for hierarchical snippets. Snippets are plain files in folders, and the last opened folder is remembered.
 
 ## Installation
 
@@ -25,33 +25,33 @@ npm run dev
 
 ## Keyboard shortcuts
 
-| Key | Action |
-| --- | --- |
-| `↵` | Open folder / paste snippet (or copy it, see below) |
-| `⌘C` | Copy to clipboard |
-| `⌘E` | Edit file |
-| `⌘N` | New snippet |
-| `⌘⇧N` | New folder |
-| `⌘F` | Search all folders / current folder only |
-| `⌘←` | Up one folder |
-| `⌘⇧M` | Move to folder |
-| `⌃X` | Delete (moves to Trash) |
+| macOS | Windows | Action |
+| --- | --- | --- |
+| `↵` | `Enter` | Open folder / paste snippet (or copy it, see below) |
+| `⌘C` | `Ctrl+C` | Copy to clipboard |
+| `⌘E` | `Ctrl+E` | Edit file |
+| `⌘N` | `Ctrl+N` | New snippet |
+| `⌘⇧N` | `Ctrl+Shift+N` | New folder |
+| `⌘F` | `Ctrl+F` | Search all folders / current folder only |
+| `⌘←` | `Alt+←` | Up one folder |
+| `⌘⇧M` | `Ctrl+Shift+M` | Move to folder |
+| `⌃X` | `Ctrl+D` | Delete (moves to Trash / Recycle Bin) |
 
-To make `↵` copy the snippet instead of pasting it, change **Enter Key Action** in the extension's preferences.
+To make `↵` / `Enter` copy the snippet instead of pasting it, change **Enter Key Action** in the extension's preferences.
 
 ## Placeholders
 
 | Placeholder | Replaced with |
 | --- | --- |
 | `{clipboard}` | Clipboard text |
-| `{date}` | Short date in your macOS format |
+| `{date}` | Short date in your system format |
 | `{isodate}` | ISO date, e.g. 2026-12-24 |
-| `{time}` | Short time in your macOS format |
-| `{datetime}` | Short date and time in your macOS format |
+| `{time}` | Short time in your system format |
+| `{datetime}` | Short date and time in your system format |
 | `{day}` | Weekday name |
 | `{uuid}` | Random UUID |
 
-`{date}`, `{time}`, `{datetime}` and `{day}` follow macOS Language & Region settings.
+`{date}`, `{time}`, `{datetime}` and `{day}` follow Language & Region settings on macOS and the regional format on Windows.
 
 ## License
 
