@@ -27,7 +27,7 @@ npm run dev
 
 | Key | Action |
 | --- | --- |
-| `↵` | Open folder / paste snippet |
+| `↵` | Open folder / paste snippet (or copy it, see below) |
 | `⌘C` | Copy to clipboard |
 | `⌘E` | Edit file |
 | `⌘N` | New snippet |
@@ -36,6 +36,8 @@ npm run dev
 | `⌘←` | Up one folder |
 | `⌘⇧M` | Move to folder |
 | `⌃X` | Delete (moves to Trash) |
+
+To make `↵` copy the snippet instead of pasting it, change **Enter Key Action** in the extension's preferences.
 
 ## Placeholders
 

@@ -28,7 +28,8 @@ function expand(p: string) {
   return p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p;
 }
 
-const ROOT = path.resolve(expand(getPreferenceValues<{ rootDir?: string }>().rootDir?.trim() || "~/Snippets"));
+const prefs = getPreferenceValues<{ rootDir?: string; primaryAction?: "paste" | "copy" }>();
+const ROOT = path.resolve(expand(prefs.rootDir?.trim() || "~/Snippets"));
 
 type Entry = { name: string; full: string; isDir: boolean };
 
@@ -297,6 +298,38 @@ export default function Command() {
     }
   }
 
+  // Ensimmäinen toiminto on Enter, joten järjestys tulee asetuksesta
+  function snippetActions(e: Entry) {
+    const paste = (
+      <Action
+        key="paste"
+        title="Paste"
+        icon={Icon.Clipboard}
+        onAction={async () => {
+          // Sisältö jää myös leikepöydälle. Kopio ensin, jotta liittäminen ei palauta vanhaa sisältöä.
+          const content = await readSnippet(e.full);
+          await Clipboard.copy(content);
+          await Clipboard.paste(content);
+          await closeMainWindow();
+        }}
+      />
+    );
+    const copy = (
+      <Action
+        key="copy"
+        title="Copy to Clipboard"
+        icon={Icon.CopyClipboard}
+        shortcut={{ modifiers: ["cmd"], key: "c" }}
+        onAction={async () => {
+          await Clipboard.copy(await readSnippet(e.full));
+          await showToast({ title: "Copied" });
+          await popToRoot();
+        }}
+      />
+    );
+    return prefs.primaryAction === "copy" ? [copy, paste] : [paste, copy];
+  }
+
   const creators = dir && (
     <ActionPanel.Section title="Create">
       <Action.Push
@@ -362,27 +395,7 @@ export default function Command() {
                 <Action title="Open Folder" icon={Icon.Folder} onAction={() => setDir(e.full)} />
               ) : (
                 <>
-                  <Action
-                    title="Paste"
-                    icon={Icon.Clipboard}
-                    onAction={async () => {
-                      // Sisältö jää myös leikepöydälle. Kopio ensin, jotta liittäminen ei palauta vanhaa sisältöä.
-                      const content = await readSnippet(e.full);
-                      await Clipboard.copy(content);
-                      await Clipboard.paste(content);
-                      await closeMainWindow();
-                    }}
-                  />
-                  <Action
-                    title="Copy to Clipboard"
-                    icon={Icon.CopyClipboard}
-                    shortcut={{ modifiers: ["cmd"], key: "c" }}
-                    onAction={async () => {
-                      await Clipboard.copy(await readSnippet(e.full));
-                      await showToast({ title: "Copied" });
-                      await popToRoot();
-                    }}
-                  />
+                  {snippetActions(e)}
                   <Action.Open title="Edit File" target={e.full} shortcut={{ modifiers: ["cmd"], key: "e" }} />
                 </>
               )}

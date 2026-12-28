@@ -28,6 +28,24 @@
       "title": "Snippet Directory",
       "description": "Path, e.g. ~/Snippets. The directory is created automatically if it doesn't exist.",
       "default": "~/Snippets"
+    },
+    {
+      "name": "primaryAction",
+      "type": "dropdown",
+      "required": false,
+      "title": "Enter Key Action",
+      "description": "What pressing Enter on a snippet does. The other action stays available in the action menu.",
+      "default": "paste",
+      "data": [
+        {
+          "title": "Paste",
+          "value": "paste"
+        },
+        {
+          "title": "Copy to Clipboard",
+          "value": "copy"
+        }
+      ]
     }
   ],
   "dependencies": {
